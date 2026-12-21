@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Supermercado NEXOS POS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Tailwind por CDN (preflight desactivado). El diseño y las animaciones viven en styles.css,
+     así la pantalla se ve igual aunque el CDN tarde en cargar. -->
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>if (window.tailwind) tailwind.config = { corePlugins: { preflight: false } };</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo"><img src="imagenes/nexos.jpeg" alt="NEXOS"></div>
+    <div><h1>Supermercado NEXOS POS</h1><small id="cajaInfo">Caja 01 · Tegucigalpa</small></div>
+  </div>
+  <div class="clock"><strong id="hora">--:--:--</strong><span id="fecha"></span></div>
+  <div class="actions">
+    <div class="cajero"><div class="avatar" id="avatar">ML</div><div><b id="cajeroNombre">María López</b><small>Cajero activo</small></div></div>
+    <button class="btn btn-cierre" id="btnCierre"><span class="cl-l">🔒 Cierre de Caja</span><span class="cl-s">🔒 Cierre</span></button>
+  </div>
+</header>
+
+<main class="pos">
+  <section class="left">
+    <div class="toolbar">
+      <div class="scan">
+        <label class="scan-box" id="scanBox">
+          <span class="bc" aria-hidden="true"><svg viewBox="0 0 30 26" fill="currentColor"><rect x="1" y="2" width="2" height="22"/><rect x="5" y="2" width="1" height="22"/><rect x="8" y="2" width="3" height="22"/><rect x="13" y="2" width="1" height="22"/><rect x="16" y="2" width="2" height="22"/><rect x="20" y="2" width="1" height="22"/><rect x="23" y="2" width="3" height="22"/><rect x="28" y="2" width="1" height="22"/></svg><i class="laser"></i></span>
+          <span class="sr-only">Escanear código de barras</span>
+          <input id="scan" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" autofocus aria-label="Escanear código de barras o ingresar código" role="combobox" aria-expanded="false" aria-controls="sugg">
+          <span class="kbd hide-m">F4</span>
+        </label>
+        <div class="sugg" id="sugg" role="listbox"></div>
+      </div>
+      <button class="btn btn-manual" id="btnManual"><span class="em">🍎</span><span>Productos Manuales / Sin Código</span><span class="kbd">F3</span></button>
+    </div>
+
+    <div class="sale">
+      <div class="sale-h">
+        <h2>Venta actual <span class="pill" id="nArt">0</span></h2>
+        <div class="sale-tools">
+          <button class="btn ghost" id="btnCodes">💡 Códigos de prueba</button>
+          <button class="btn ghost danger" id="btnAnular" disabled>Anular venta</button>
+          <div class="pop" id="codesPop"></div>
+        </div>
+      </div>
+      <div class="cols"><span class="h-n">#</span><span>Producto</span><span class="h-qty">Cantidad</span><span class="h-unit">P. unit.</span><span class="h-sub">Subtotal</span><span></span></div>
+      <div class="list-wrap" id="listWrap" data-top="0" data-bot="0">
+        <div class="list" id="list" aria-live="polite"></div>
+        <div class="empty" id="empty">
+          <div class="ill"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14V9a3 3 0 0 1 3-3h5M30 6h5a3 3 0 0 1 3 3v5M38 30v5a3 3 0 0 1-3 3h-5M14 38H9a3 3 0 0 1-3-3v-5"/><path d="M13 15v14M18 15v14M24 15v14M29 15v14M33 15v14" stroke-width="2"/></svg></div>
+          <h3>Listo para escanear</h3>
+          <p>Escanee un código de barras o escríbalo y presione Enter. Para frutas, pan y productos sin código use <b>Productos Manuales</b>.</p>
+          <div class="chips" id="emptyChips"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="totals">
+    <div>
+      <div class="t-label">Total a pagar</div>
+      <div class="t-total" id="tTotal"><span class="cur">L.</span><span id="tTotalN">0.00</span></div>
+    </div>
+    <div class="t-lines">
+      <div><span>Subtotal</span><b id="tSub">L. 0.00</b></div>
+      <div><span>ISV (15%)</span><b id="tIsv">L. 0.00</b></div>
+      <div><span>Artículos</span><b id="tArt">0</b></div>
+    </div>
+    <button class="btn cobrar" id="btnCobrar" disabled>[ F2 - COBRAR ]</button>
+    <div class="hints"><span><span class="kbd">F2</span>Cobrar</span><span><span class="kbd">F3</span>Manuales</span><span><span class="kbd">F4</span>Escáner</span><span><span class="kbd">Esc</span>Cerrar</span></div>
+  </aside>
+</main>
+
+<!-- Drawer: productos manuales / sin código -->
+<div class="ov drawer-ov" id="ovDrawer" data-open="false" inert>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Productos manuales">
+    <div class="d-h">
+      <div class="d-top">
+        <div><h3>🍎 Productos manuales</h3><p>Pesables y productos sin código de barras · <span id="dCount">0 en la venta</span></p></div>
+        <button class="x" data-close="ovDrawer" aria-label="Cerrar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+      </div>
+      <input class="inp" id="dSearch" placeholder="Buscar producto…" autocomplete="off" data-autofocus>
+    </div>
+    <div class="dgrid" id="dgrid"></div>
+  </aside>
+</div>
+
+<!-- Cobro -->
+<div class="ov" id="ovCobro" data-open="false" inert>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Cobrar venta" style="position:relative">
+    <div class="m-h"><h3>Cobrar venta</h3><button class="x" data-close="ovCobro" aria-label="Cerrar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
+    <div class="m-b">
+      <div class="total-big"><small>Total a cobrar</small><span id="cobroTotal">L. 0.00</span></div>
+      <button class="lbl-btn" id="btnCliente" type="button">＋ Datos del cliente (factura con RTN)</button>
+      <div class="fold" id="foldCliente"><div><div class="two">
+        <label>Cliente<input class="inp" id="cliNombre" maxlength="60" placeholder="Consumidor Final"></label>
+        <label>RTN (14 dígitos)<input class="inp" id="cliRtn" maxlength="14" inputmode="numeric" placeholder="00000000000000"></label>
+      </div></div></div>
+      <div class="seg" id="seg" data-t="efectivo"><i></i><button class="on" data-t="efectivo">💵 Efectivo</button><button data-t="tarjeta">💳 Tarjeta</button></div>
+
+      <div class="pane on" id="paneEfectivo">
+        <div class="money"><span>L.</span><input class="inp" id="recibido" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Monto recibido" data-autofocus></div>
+        <div class="bills" id="bills"></div>
+        <div class="change" id="change"><span id="changeL">Falta</span><b id="changeN">L. 0.00</b></div>
+        <div class="desg" id="desg"></div>
+      </div>
+      <div class="pane" id="paneTarjeta">
+        <div class="two-c"><button class="opt on" data-tc="Débito">Débito</button><button class="opt" data-tc="Crédito">Crédito</button></div>
+        <label class="c-meta">Últimos 4 dígitos (opcional)<input class="inp" id="ult4" maxlength="4" inputmode="numeric" placeholder="0000" style="margin-top:4px"></label>
+        <div class="note">Pase, inserte o acerque la tarjeta a la terminal y presione <b>Cobrar con tarjeta</b>.</div>
+      </div>
+    </div>
+    <div class="m-f"><button class="btn b-pri b-full" id="btnConfirmar" disabled>Confirmar cobro</button></div>
+    <div class="paystate" id="payState"></div>
+  </div>
+</div>
+
+<!-- Ticket SAR -->
+<div class="ov" id="ovTicket" data-open="false" inert>
+  <div class="modal tk" role="dialog" aria-modal="true" aria-label="Factura">
+    <div class="tk-b"><div class="paper" id="paper"></div></div>
+    <div class="tk-f no-print"><button class="btn b-sec" id="btnImprimir">🖨️ Imprimir</button><button class="btn b-pri" id="btnNueva" data-autofocus>Nueva venta</button></div>
+  </div>
+</div>
+
+<!-- Cierre de caja -->
+<div class="ov" id="ovCierre" data-open="false" inert>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-label="Cierre de caja">
+    <div class="m-h"><h3>🔒 Cierre de Caja</h3><button class="x no-print" data-close="ovCierre" aria-label="Cerrar" data-autofocus><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div>
+    <div class="m-b" id="cierreBody"></div>
+    <div class="m-f no-print"><button class="link" id="btnReset">Reiniciar demo</button><button class="btn b-sec" id="btnPrintCierre">🖨️ Imprimir</button><button class="btn b-dng" id="btnCerrarTurno">Cerrar turno</button></div>
+  </div>
+</div>
+
+<!-- Confirmación -->
+<div class="ov" id="ovConfirm" data-open="false" inert style="z-index:70">
+  <div class="modal sm" role="alertdialog" aria-modal="true">
+    <div class="m-h"><h3 id="cfTitle"></h3></div>
+    <div class="m-b"><p id="cfText" style="color:var(--s600);line-height:1.5"></p></div>
+    <div class="m-f"><button class="btn b-sec" id="cfNo">Cancelar</button><button class="btn b-pri" id="cfYes" data-autofocus>Aceptar</button></div>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<script src="productos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
